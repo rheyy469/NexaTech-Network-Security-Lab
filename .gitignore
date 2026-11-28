@@ -1,0 +1,24 @@
+# Secrets & Credentials
+.env
+*.key
+*.pem
+*.crt
+*secret*
+*password*
+
+# Capture & Raw Logs (hindari data sensitif & file besar)
+*.pcap
+*.pcapng
+*.cap
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
