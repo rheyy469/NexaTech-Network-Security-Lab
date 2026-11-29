@@ -1,12 +1,12 @@
-# Arsitektur Jaringan & Aturan Akses — NexaTech Solutions
+# Network Architecture & Access Policy — NexaTech Solutions
 
-Dokumen ini menjelaskan perangkat simulasi dan kebijakan kontrol akses (*Access Control List* / ACL) untuk topologi **Router-on-a-Stick** pada **NexaTech Network & Security Lab (Lite Edition)** di Cisco Packet Tracer.
+This document describes the simulated devices and Access Control List (ACL) policy for the **Router-on-a-Stick** topology in **NexaTech Network & Security Lab (Lite Edition)** using Cisco Packet Tracer.
 
 ```text
                         [ R1 - Router ]
                (Subinterfaces G0/0.10 .. G0/0.50)
                                |
-                         Trunk 802.1Q
+                         802.1Q Trunk
                            (G0/0 - G0/1)
                                |
                     [ SW1 - Managed Switch ]
@@ -19,45 +19,45 @@ Dokumen ini menjelaskan perangkat simulasi dan kebijakan kontrol akses (*Access 
 
 ---
 
-## 1. Daftar Perangkat Simulasi
+## 1. Simulated Device Inventory
 
-| Perangkat  | Tipe (Packet Tracer)  | VLAN        | Port / Interface             | Alamat IP                    | Peran                                    |
-| :--------- | :-------------------- | :---------- | :--------------------------- | :--------------------------- | :--------------------------------------- |
-| `R1`       | Router (2911 / 4321)  | 10–50       | `G0/0` (`G0/0.10`–`G0/0.50`) | `192.168.x.1/24`             | Inter-VLAN Routing, DHCP, & ACL          |
-| `SW1`      | Managed Switch (2960) | 10 + Trunk  | `G0/1` (Trunk), `Fa0/1–24`   | `192.168.10.2/24` (SVI)      | Segmentasi 5 VLAN & trunk 802.1Q ke `R1` |
-| `SRV-CORE` | Server-PT             | 40 (Server) | `Fa0/4` (Access)             | `192.168.40.10/24` (Statis)  | Server layanan internal (Web, DNS, DHCP) |
-| `PC-MGT`   | PC-PT                 | 10 (Mgmt)   | `Fa0/1` (Access)             | DHCP (`192.168.10.100–.199`) | Workstation tim manajemen                |
-| `PC-DEV`   | PC-PT                 | 20 (Dev)    | `Fa0/2` (Access)             | DHCP (`192.168.20.100–.199`) | Workstation tim developer                |
-| `PC-NET`   | PC-PT                 | 30 (Net/IT) | `Fa0/3` (Access)             | DHCP (`192.168.30.100–.199`) | Workstation admin jaringan & IT          |
-| `PC-GUEST` | PC-PT                 | 50 (Guest)  | `Fa0/5` (Access)             | DHCP (`192.168.50.100–.199`) | Perangkat tamu (akses terisolasi)        |
+| Device     | Type (Packet Tracer)  | VLAN        | Port / Interface             | IP Address                   | Role                                        |
+| :--------- | :-------------------- | :---------- | :--------------------------- | :--------------------------- | :------------------------------------------ |
+| `R1`       | Router (2911 / 4321)  | 10–50       | `G0/0` (`G0/0.10`–`G0/0.50`) | `192.168.x.1/24`             | Inter-VLAN routing, DHCP, & ACL             |
+| `SW1`      | Managed Switch (2960) | 10 + Trunk  | `G0/1` (Trunk), `Fa0/1–24`   | `192.168.10.2/24` (SVI)      | 5-VLAN segmentation & 802.1Q trunk to `R1`  |
+| `SRV-CORE` | Server-PT             | 40 (Server) | `Fa0/4` (Access)             | `192.168.40.10/24` (Static)  | Internal services server (Web, DNS, DHCP)   |
+| `PC-MGT`   | PC-PT                 | 10 (Mgmt)   | `Fa0/1` (Access)             | DHCP (`192.168.10.100–.199`) | Management team workstation                 |
+| `PC-DEV`   | PC-PT                 | 20 (Dev)    | `Fa0/2` (Access)             | DHCP (`192.168.20.100–.199`) | Developer team workstation                  |
+| `PC-NET`   | PC-PT                 | 30 (Net/IT) | `Fa0/3` (Access)             | DHCP (`192.168.30.100–.199`) | Network & IT administrator workstation      |
+| `PC-GUEST` | PC-PT                 | 50 (Guest)  | `Fa0/5` (Access)             | DHCP (`192.168.50.100–.199`) | Guest device (isolated network access)      |
 
-> Detail lengkap subnet, gateway, dan rentang IP dapat dilihat di [ip-plan.md](../network/addressing/ip-plan.md).
-
----
-
-## 2. Aturan Akses Antar-VLAN (ACL Policy Matrix)
-
-Aturan berikut diterapkan pada **Router (`R1`)** untuk membatasi komunikasi antar-VLAN sesuai prinsip *least privilege* (hak akses minimal):
-
-| Sumber (Source)          | Tujuan (Destination)         | Aksi      | Layanan / Protokol        | Keterangan                                           |
-| :----------------------- | :--------------------------- | :-------: | :------------------------ | :--------------------------------------------------- |
-| **VLAN 30** (Network/IT) | Semua VLAN (`10–50`)         | **ALLOW** | Semua (SSH, ICMP, Web)    | Akses penuh untuk administrasi & troubleshooting     |
-| **VLAN 10** (Management) | VLAN 40 (Server)             | **ALLOW** | HTTP, HTTPS, DNS, ICMP    | Mengakses layanan internal perusahaan                |
-| **VLAN 10** (Management) | VLAN 20 (Developer)          | **DENY**  | Semua                     | Segmentasi antar-departemen                          |
-| **VLAN 10** (Management) | VLAN 50 (Guest)              | **DENY**  | Semua                     | Mencegah interaksi dengan jaringan tamu              |
-| **VLAN 20** (Developer)  | VLAN 40 (Server)             | **ALLOW** | HTTP, HTTPS, DNS, SSH     | Mengakses server aplikasi & layanan internal         |
-| **VLAN 20** (Developer)  | VLAN 10 (Management)         | **DENY**  | Semua                     | Melindungi jaringan manajemen                        |
-| **VLAN 20** (Developer)  | VLAN 50 (Guest)              | **DENY**  | Semua                     | Mencegah interaksi dengan jaringan tamu              |
-| **VLAN 40** (Server)     | VLAN 10, 20, 30 (Internal)   | **ALLOW** | Balasan (*Established*)   | Merespons permintaan klien internal yang diizinkan   |
-| **VLAN 40** (Server)     | VLAN 50 (Guest)              | **DENY**  | Semua                     | Server tidak boleh diakses atau menghubungi Guest    |
-| **VLAN 50** (Guest)      | VLAN 10, 20, 30, 40          | **DENY**  | Semua (`192.168.10–40.x`) | **Isolasi Guest:** dilarang masuk jaringan internal  |
-| **VLAN 50** (Guest)      | Eksternal / Internet         | **ALLOW** | HTTP, HTTPS, DNS          | Hanya boleh keluar ke jaringan publik (jika ada)     |
+> For full subnet, gateway, and IP range details, see [ip-plan.md](../network/addressing/ip-plan.md).
 
 ---
 
-## Catatan Konsep Kunci
+## 2. Inter-VLAN Access Policy (ACL Policy Matrix)
 
-- **Inter-VLAN Routing:** Proses menghubungkan perangkat yang berbeda VLAN melalui router (secara bawaan, perangkat di VLAN berbeda tidak dapat saling berkomunikasi).
-- **Router-on-a-Stick:** Teknik *inter-VLAN routing* yang hanya menggunakan 1 kabel fisik antara Switch dan Router. Satu port fisik router dipecah menjadi beberapa *subinterface* virtual (`G0/0.10`–`G0/0.50`) sebagai gateway masing-masing VLAN.
-- **Trunk 802.1Q:** Konfigurasi khusus pada tautan Switch–Router agar 1 kabel fisik dapat membawa traffic dari banyak VLAN sekaligus dengan menempelkan tag (label) nomor VLAN pada setiap frame data.
-- **ACL (Access Control List):** Daftar aturan *Allow* (izinkan) dan *Deny* (tolak) yang dipasang pada router untuk memfilter traffic antar-VLAN—misalnya memblokir VLAN 50 (Guest) agar tidak dapat masuk ke jaringan internal.
+The following rules are enforced on **Router (`R1`)** to restrict inter-VLAN communication in accordance with the principle of *least privilege*:
+
+| Source                   | Destination                  | Action    | Services / Protocols      | Notes                                                   |
+| :----------------------- | :--------------------------- | :-------: | :------------------------ | :------------------------------------------------------ |
+| **VLAN 30** (Network/IT) | All VLANs (`10–50`)          | **ALLOW** | All (SSH, ICMP, Web)      | Full access for administration & troubleshooting        |
+| **VLAN 10** (Management) | VLAN 40 (Server)             | **ALLOW** | HTTP, HTTPS, DNS, ICMP    | Access to internal company services                     |
+| **VLAN 10** (Management) | VLAN 20 (Developer)          | **DENY**  | All                       | Inter-department segmentation                           |
+| **VLAN 10** (Management) | VLAN 50 (Guest)              | **DENY**  | All                       | Prevents interaction with the guest network             |
+| **VLAN 20** (Developer)  | VLAN 40 (Server)             | **ALLOW** | HTTP, HTTPS, DNS, SSH     | Access to application servers & internal services       |
+| **VLAN 20** (Developer)  | VLAN 10 (Management)         | **DENY**  | All                       | Protects the management network                         |
+| **VLAN 20** (Developer)  | VLAN 50 (Guest)              | **DENY**  | All                       | Prevents interaction with the guest network             |
+| **VLAN 40** (Server)     | VLAN 10, 20, 30 (Internal)   | **ALLOW** | Return (*Established*)    | Responds to permitted internal client requests          |
+| **VLAN 40** (Server)     | VLAN 50 (Guest)              | **DENY**  | All                       | Servers must not be accessed by or initiate to Guest    |
+| **VLAN 50** (Guest)      | VLAN 10, 20, 30, 40          | **DENY**  | All (`192.168.10–40.x`)   | **Guest Isolation:** blocked from all internal networks |
+| **VLAN 50** (Guest)      | External / Internet          | **ALLOW** | HTTP, HTTPS, DNS          | Outbound access to public networks only (if available)  |
+
+---
+
+## Key Concepts
+
+- **Inter-VLAN Routing:** The process of routing traffic between devices in different VLANs through a router (by default, devices in separate VLANs cannot communicate directly).
+- **Router-on-a-Stick:** An *inter-VLAN routing* technique that uses a single physical cable between the Switch and Router. One physical router port is split into multiple logical *subinterfaces* (`G0/0.10`–`G0/0.50`), each acting as the default gateway for its respective VLAN.
+- **802.1Q Trunk:** A switch-to-router link configuration allowing a single physical cable to carry traffic for multiple VLANs simultaneously by tagging each Ethernet frame with its VLAN ID.
+- **ACL (Access Control List):** A set of *Permit* and *Deny* rules applied on a router to filter inter-VLAN traffic—such as blocking VLAN 50 (Guest) from reaching internal networks.

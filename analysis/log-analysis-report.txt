@@ -1,0 +1,11 @@
+==============================================
+     NEXATECH AUTOMATED LOG ANALYZER          
+     Timestamp: 2026-11-29 15:01:28
+==============================================
+[1] SSH Log Analysis (journalctl -u ssh)
+    [ALERT] IP 127.0.0.1 -> user 'root' denied 6x
+    [ALERT] IP 127.0.0.1 -> user 'budi_dev' denied 6x
+
+[2] Nginx Web Log Analysis (HTTP 4xx Reconnaissance)
+    [WARN] IP 127.0.0.1 -> GET /admin-secret (HTTP 404) 2x
+==============================================
